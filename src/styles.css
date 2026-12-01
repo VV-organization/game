@@ -655,6 +655,23 @@ button:hover:not(:disabled) {
   margin-left: auto;
   white-space: nowrap;
 }
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 12px;
+}
+footer .legal-links a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.landing-footer .legal-links {
+  flex-basis: 100%;
+  color: var(--landing-muted);
+}
+.game-footer .legal-links {
+  color: #a1a7b9;
+}
 .game-footer {
   display: flex;
   flex-wrap: wrap;

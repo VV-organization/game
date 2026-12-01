@@ -75,8 +75,7 @@ it.each(['landing', 'direct'] as const)(
     const action = userEvent.setup();
     history.replaceState({}, '', entry === 'landing' ? '/' : '/play');
     const page = render(<App />);
-    if (entry === 'landing')
-      await action.click(screen.getByRole('button', { name: 'Играть бесплатно' }));
+    if (entry === 'landing') await action.click(screen.getByRole('button', { name: 'Играть' }));
     expect(screen.queryByRole('heading', { level: 1, name: 'Увидимся на старте.' })).toBeNull();
     expect(await screen.findByLabelText('Почта')).toBeTruthy();
     if (entry === 'landing') expect(location.pathname).toBe('/');
@@ -87,11 +86,11 @@ it.each(['landing', 'direct'] as const)(
     expect(page.container.querySelector('dialog')).toBeNull();
   },
 );
-it('opens the race setup after a guest signs in from Play free', async () => {
+it('opens the race setup after a guest signs in from Play', async () => {
   history.replaceState({}, '', '/');
   const action = userEvent.setup();
   render(<App />);
-  await action.click(screen.getByRole('button', { name: 'Играть бесплатно' }));
+  await action.click(screen.getByRole('button', { name: 'Играть' }));
   await action.click(
     within(await screen.findByRole('dialog')).getByRole('button', {
       name: 'Уже есть аккаунт? Войти',

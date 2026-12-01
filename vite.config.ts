@@ -9,6 +9,7 @@ export default defineConfig({
   },
   build: {
     rollupOptions: {
+      input: ['index.html', 'terms.html', 'privacy.html'],
       output: { manualChunks: { three: ['three'], react: ['react', 'react-dom'] } },
     },
   },

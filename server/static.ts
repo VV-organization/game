@@ -92,6 +92,13 @@ export function mountFrontend(app: Express, directory: string, archive?: string)
     }
   }
 
+  for (const slug of ['terms', 'privacy']) {
+    app.get('/' + slug, (_req, res) => {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(resolve(directory, slug + '.html'));
+    });
+  }
+
   app.use((req, res) => {
     const navigation = req.method === 'GET' && (req.get('accept') ?? '').includes('text/html');
     if (navigation && applicationRoutes.has(req.path)) {

@@ -35,7 +35,7 @@ Exact Russian hero copy:
 - H1, first line: `Маленький карт.`
 - H1, second line: `Большая гонка.`
 - Paragraph: `Лови траекторию. Подбирай бонусы. Преврати дружеский чат в стартовую решётку.`
-- First-time CTA: `Играть бесплатно`; existing profile CTA: `Вернуться в гонку` (the screenshot shows the latter).
+- First-time CTA: `Играть`; existing profile CTA: `Вернуться в гонку` (the screenshot shows the latter).
 - Image caption: `Мир FApix · Иллюстрация`.
 
 ## Landing dimensions

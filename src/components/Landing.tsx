@@ -1,3 +1,4 @@
+import { LegalLinks } from './LegalLinks';
 import { useMemo, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
@@ -316,9 +317,7 @@ export function Landing({
             </p>
             <div className="landing-hero-actions">
               <button className="landing-button landing-button-orange" onClick={() => onPlay()}>
-                {signedIn
-                  ? t('Back to racing', 'Вернуться в гонку')
-                  : t('Play free', 'Играть бесплатно')}
+                {signedIn ? t('Back to racing', 'Вернуться в гонку') : t('Play', 'Играть')}
                 <ArrowRight size={21} />
               </button>
             </div>
@@ -727,6 +726,7 @@ export function Landing({
           {t('Explore the collection', 'Выбрать свой стиль')}
           <ArrowDown size={15} />
         </a>
+        <LegalLinks english={language === 'en'} />
       </footer>
     </div>
   );
