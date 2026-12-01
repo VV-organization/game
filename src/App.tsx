@@ -1,4 +1,4 @@
-import { LegalLinks } from './components/LegalLinks';
+import { LegalFooter } from './components/LegalFooter';
 import { lazy, Suspense, useEffect, useMemo, useState, useRef } from 'react';
 import {
   ArrowRight,
@@ -1009,7 +1009,7 @@ export default function App() {
                 </span>
               </div>
               <button onClick={() => setHelp(true)}>Управление и помощь</button>
-              <LegalLinks />
+              <LegalFooter />
             </footer>
           </div>
         </div>

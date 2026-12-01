@@ -1,4 +1,4 @@
-import { LegalLinks } from './LegalLinks';
+import { LegalFooter } from './LegalFooter';
 import { useMemo, useState, type CSSProperties } from 'react';
 import {
   ArrowDown,
@@ -726,7 +726,7 @@ export function Landing({
           {t('Explore the collection', 'Выбрать свой стиль')}
           <ArrowDown size={15} />
         </a>
-        <LegalLinks english={language === 'en'} />
+        <LegalFooter english={language === 'en'} />
       </footer>
     </div>
   );

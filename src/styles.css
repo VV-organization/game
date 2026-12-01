@@ -655,21 +655,36 @@ button:hover:not(:disabled) {
   margin-left: auto;
   white-space: nowrap;
 }
-.legal-links {
+.legal-footer {
+  flex: 1 0 100%;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px 32px;
   font-size: 12px;
+  line-height: 1.65;
+}
+.legal-company,
+.legal-links {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.legal-company {
+  max-width: 62ch;
+}
+.legal-company address {
+  font-style: normal;
 }
 footer .legal-links a {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.landing-footer .legal-links {
-  flex-basis: 100%;
+.landing-footer .legal-footer {
   color: var(--landing-muted);
 }
-.game-footer .legal-links {
+.game-footer .legal-footer {
   color: #a1a7b9;
 }
 .game-footer {
