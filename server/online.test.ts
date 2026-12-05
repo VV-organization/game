@@ -9,7 +9,7 @@ import { createApplication } from './app';
 import { customizationFor } from '../src/lib/customization';
 import { products } from './catalog';
 import { racerNicknames } from '../src/shared/racer-nicknames';
-import type { OnlineServerMessage } from '../src/shared/online-protocol';
+import type { OnlineRosterEntry, OnlineServerMessage } from '../src/shared/online-protocol';
 
 const disposals: (() => Promise<void>)[] = [];
 afterEach(async () => {
@@ -228,7 +228,75 @@ describe('authoritative online transport', () => {
       localCarId: 1,
     });
   });
-  it('shares a room, preserves deadline and fills honest bots exactly at 30 seconds', async () => {
+  it('reveals opponents one by one and races the announced grid at the deadline', async () => {
+    const h = await setup();
+    const host = await h.connect('host');
+    await host.send(join);
+    let grid: OnlineRosterEntry[] = latest(host.messages, 'room').roster;
+    for (const interval of [5000, 6000, 6000, 6000, 7000]) {
+      await h.advance(interval - 1);
+      expect(latest(host.messages, 'room').roster).toEqual(grid);
+      expect(latest(host.messages, 'snapshot')).toBeUndefined();
+      await h.advance(1);
+      const next: OnlineRosterEntry[] = latest(host.messages, 'room').roster;
+      expect(next).toHaveLength(grid.length + 1);
+      expect(next.slice(0, -1)).toEqual(grid);
+      expect(next.at(-1)).toMatchObject({ id: grid.length, kind: 'bot' });
+      grid = next;
+    }
+    const start = latest(host.messages, 'snapshot');
+    expect(start.state.phase).toBe('countdown');
+    expect(start.state.cars.map((car: simulation.Car) => car.name)).toEqual(
+      grid.map((s) => s.name),
+    );
+  });
+  it('accepts invited and matched humans into a full mixed grid until six humans start it', async () => {
+    const h = await setup();
+    const host = await h.connect('host');
+    await host.send(join);
+    const { roomId, deadline } = latest(host.messages, 'room');
+    await h.advance(29999);
+    const guest = await h.connect('guest');
+    await guest.send({ ...join, roomId });
+    expect(latest(guest.messages, 'room')).toMatchObject({ roomId, deadline, localCarId: 5 });
+    await h.advance(0);
+    expect(latest(host.messages, 'snapshot')).toBeUndefined();
+    for (const [index, name] of ['two', 'three', 'four', 'five'].entries()) {
+      const racer = await h.connect(name);
+      await racer.send(index % 2 === 0 ? join : { ...join, roomId });
+      const room = latest(racer.messages, 'room');
+      expect(room).toMatchObject({ roomId, deadline });
+      expect(room.roster).toHaveLength(6);
+      expect(room.roster).toEqual(latest(host.messages, 'room').roster);
+      expect(room.roster.find((s: OnlineRosterEntry) => s.id === 5)).toMatchObject({
+        name: 'guest',
+      });
+      if (index < 3) expect(latest(host.messages, 'snapshot')).toBeUndefined();
+    }
+    const start = latest(host.messages, 'snapshot');
+    expect(start.state.phase).toBe('countdown');
+    expect(start.serverNow).toBe(deadline - 1);
+    expect(start.roster.every((s: OnlineRosterEntry) => s.kind === 'human')).toBe(true);
+  });
+  it('gives an incoming player their own nickname when a waiting bot has already drawn it', async () => {
+    const h = await setup();
+    const host = await h.connect('host');
+    await host.send(join);
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    await h.advance(5000);
+    expect(latest(host.messages, 'room').roster).toContainEqual(
+      expect.objectContaining({ name: racerNicknames[0], kind: 'bot' }),
+    );
+    const name = racerNicknames[0].toUpperCase();
+    const racer = await h.connect(name);
+    await racer.send(join);
+    await h.advance(25000);
+    const grid: OnlineRosterEntry[] = latest(host.messages, 'snapshot').roster;
+    expect(grid.filter((s) => s.name.toLowerCase() === name.toLowerCase())).toEqual([
+      expect.objectContaining({ kind: 'human', name }),
+    ]);
+  });
+  it('shares a room and starts a mixed grid at the original 30 second deadline', async () => {
     const h = await setup(),
       a = await h.connect(racerNicknames[0].toUpperCase()),
       b = await h.connect('b');

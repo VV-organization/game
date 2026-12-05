@@ -465,6 +465,7 @@ export function Landing({
           </p>
         </section>
 
+        {cup && <WeeklyCup {...cup} english={language === 'en'} />}
         <section
           className="landing-section landing-tracks-section"
           id="tracks"
@@ -522,7 +523,6 @@ export function Landing({
           </div>
         </section>
 
-        {cup && <WeeklyCup {...cup} english={language === 'en'} />}
         <section className="landing-powerups" id="power-ups" aria-labelledby="powerups-title">
           <div className="landing-powerups-intro">
             <h2 id="powerups-title">

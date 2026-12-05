@@ -14,6 +14,7 @@ import {
 } from '../src/game/simulation';
 import {
   MATCHMAKING_MS,
+  ONLINE_CAPACITY,
   RECONNECT_MS,
   ONLINE_FORMATS,
   ONLINE_TRACKS,
@@ -25,6 +26,8 @@ import {
   type OnlineTrackId,
 } from '../src/shared/online-protocol';
 
+const BOT_JOIN_TIMES_MS = [5_000, 11_000, 17_000, 23_000];
+const seatIds = Array.from({ length: ONLINE_CAPACITY }, (_, id) => id);
 const neutral = (): Controls => ({
   throttle: 0,
   steer: 0,
@@ -74,6 +77,22 @@ type Room = {
   results?: OnlineResult[];
   finishedAt?: number;
 };
+
+const humanCount = (room: Room) => room.slots.filter((slot) => slot.roster.kind === 'human').length;
+const canJoin = (room: Room, time: number) =>
+  !room.race && time < room.deadline && humanCount(room) < ONLINE_CAPACITY;
+const freeSeatId = (room: Room) =>
+  seatIds.find((id) => !room.slots.some((slot) => slot.roster.id === id))!;
+
+function claimSeat(room: Room, name: string) {
+  const bots = room.slots.filter((slot) => slot.roster.kind === 'bot');
+  const matchingBot = bots.find((slot) => slot.roster.name.toLowerCase() === name.toLowerCase());
+  const replaced = matchingBot ?? (room.slots.length === ONLINE_CAPACITY ? bots[0] : undefined);
+  if (!replaced) return freeSeatId(room);
+  room.slots.splice(room.slots.indexOf(replaced), 1);
+  return replaced.roster.id;
+}
+
 export function attachOnlineServer(
   server: Server,
   options: {
@@ -184,10 +203,10 @@ export function attachOnlineServer(
     }
     if (!room.race) announce(room);
   };
-  const start = (room: Room, time: number) => {
+  const fillWithBots = (room: Room, targetSize: number) => {
     const pickNickname = createNicknamePicker(room.slots.map((slot) => slot.roster.name));
-    while (room.slots.length < 6) {
-      const id = [0, 1, 2, 3, 4, 5].find((id) => !room.slots.some((s) => s.roster.id === id))!;
+    while (room.slots.length < targetSize) {
+      const id = freeSeatId(room);
       room.slots.push({
         actorId: `bot:${room.id}:${id}`,
         roster: {
@@ -203,6 +222,9 @@ export function attachOnlineServer(
         seq: -1,
       });
     }
+  };
+  const start = (room: Room, time: number) => {
+    fillWithBots(room, ONLINE_CAPACITY);
     room.slots.sort((a, b) => a.roster.id - b.roster.id);
     room.race = createRace(createTrack(room.trackId), 0, room.formatId, {
       drivers: room.slots.map((s) => ({
@@ -285,7 +307,17 @@ export function attachOnlineServer(
         continue;
       }
       if (!room.race) {
-        if (time >= room.deadline || room.slots.length === 6) start(room, time);
+        if (time >= room.deadline) {
+          start(room, time);
+        } else if (room.slots.length < ONLINE_CAPACITY) {
+          const elapsed = time - (room.deadline - MATCHMAKING_MS);
+          const scheduledBots = BOT_JOIN_TIMES_MS.filter((ms) => elapsed >= ms).length;
+          const targetSize = Math.min(ONLINE_CAPACITY, humanCount(room) + scheduledBots);
+          if (room.slots.length < targetSize) {
+            fillWithBots(room, targetSize);
+            announce(room);
+          }
+        }
         continue;
       }
       if (room.finishedAt !== undefined) {
@@ -518,16 +550,14 @@ export function attachOnlineServer(
             error(client, 'ROOM_NOT_FOUND', 'Комната не найдена');
             return;
           }
-          if (room.race || room.slots.length >= 6 || room.deadline <= time) {
+          if (!canJoin(room, time)) {
             error(client, 'ROOM_STARTED', 'Комната уже стартовала или заполнена');
             return;
           }
         } else
           room = [...rooms.values()].find(
             (r) =>
-              !r.race &&
-              r.deadline > time &&
-              r.slots.length < 6 &&
+              canJoin(r, time) &&
               (r.cupEnteredAt !== undefined) === cup &&
               (!cup || cupSchedule(r.cupEnteredAt!).week === schedule.week) &&
               r.trackId === joinTrack &&
@@ -556,11 +586,12 @@ export function attachOnlineServer(
           };
           rooms.set(room.id, room);
         }
+        const name = client.identity.name.slice(0, 24);
         const slot: Slot = {
           actorId: client.identity.actorId,
           roster: {
-            id: [0, 1, 2, 3, 4, 5].find((id) => !room!.slots.some((s) => s.roster.id === id))!,
-            name: client.identity.name.slice(0, 24),
+            id: claimSeat(room, name),
+            name,
             kind: 'human',
             customization:
               room.cupEnteredAt !== undefined
@@ -578,8 +609,8 @@ export function attachOnlineServer(
         actors.set(slot.actorId, slot);
         client.room = room;
         client.slot = slot;
-        announce(room);
-        if (room.slots.length === 6) start(room, time);
+        if (humanCount(room) === ONLINE_CAPACITY) start(room, time);
+        else announce(room);
       });
     });
   };
